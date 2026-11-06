@@ -1,7 +1,13 @@
 .env
+backend/.env
+simulator/.env
 *.csv
 node_modules/
+backend/node_modules/
+simulator/node_modules/
 __pycache__/
 .venv/
 *.pkl
 *.joblib
+
+bugs_errors_and_fixes.md
