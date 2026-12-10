@@ -29,8 +29,10 @@ export class SeededPaymentGenerator implements PaymentSource {
     const beforeReceiver = this.balances.receiver;
     // Squaring the random value creates many small payments and fewer large
     // ones. Fraud amounts instead approach the sender's full balance.
-    const amount = Math.max(1, Math.round((isFraud ? beforeSender * (0.85 + this.random.next() * 0.15) : Math.pow(this.random.next(), 2) * 2500 + 5) * 100) / 100);
-    const senderAfter = type === "CASH_IN" ? beforeSender + amount : Math.max(0, beforeSender - amount);
+const drains = isFraud && beforeSender >= 1 && this.random.next() < 0.7;
+const amount = drains
+  ? Math.round(beforeSender * 100) / 100
+  : Math.max(1, Math.round((isFraud ? beforeSender * (0.85 + this.random.next() * 0.15) : Math.pow(this.random.next(), 2) * 2500 + 5) * 100) / 100);    const senderAfter = type === "CASH_IN" ? beforeSender + amount : Math.max(0, beforeSender - amount);
     const receiverAfter = type === "CASH_OUT" || type === "DEBIT" ? beforeReceiver : beforeReceiver + amount;
     // Update balances only after calculating both sides, so the next row sees
     // the result of this transaction and the metadata remains internally consistent.
