@@ -4,21 +4,28 @@ import crypto from "crypto"
 import { Request, Response } from "express";
 import { db } from "../db/db";
 import { jobs, payments } from "../db/schema";
-import { validatePaymentEvent } from "../utils/validatePaymentEvent";
-import type { PaymentWebhookEvent } from "../utils/validatePaymentEvent";
+import { validatePaymentEventSchema } from "../utils/validatePaymentEvent";
+import { paymentWebhookEvent } from "../utils/validatePaymentEvent";
 
   // Step 1: Fail early if the sender didn't even provide a signature header
   // Step 2: compute with a sha-512 algo with using the provider raw body and secret
 const verifySignature = (rawBody: Buffer, incomingHeader: string|undefined, secret: string) => {
+   //keep in my the incomingHeader IS the signature sent by the payment provider, 
+   // and the secret is the one you set in your environment variables. 
     if (!incomingHeader) {
         return false;
     }
 
+    //
     const myComputedSignature = crypto.createHmac("SHA-512", secret).update(rawBody).digest("hex");
 
+    // Convert the computed signature and the incoming header to Buffers as thats what crypto.timingSafeEqual() expects.
     const bufferA = Buffer.from(myComputedSignature, "utf-8")
     const bufferB = Buffer.from(incomingHeader, "utf-8")
 
+    // found out crypto.timingSafeEqual(a, b) has a strict rule: 
+    // both Buffers must have the exact same byte length, or Node will 
+    // crash and throw a RangeError
     if (bufferA.length !== bufferB.length) {
         return false
     }
@@ -30,7 +37,7 @@ const verifySignature = (rawBody: Buffer, incomingHeader: string|undefined, secr
 // The whole webook function flow in one picture
 
 // Keep the raw message untouched.
-// Check the signature to prove it’s from Bachs.
+// Check the signature to prove it’s from the payment provider.
 // Read the message into an object.
 // Open a transaction (all or nothing).
 // Check the logbook so duplicates are skipped.
@@ -46,13 +53,15 @@ export const webhook = async(req: Request, res: Response) => {
     }
    
     try {
-        let event: PaymentWebhookEvent;
+        let event: paymentWebhookEvent ;
         try {
-            const parsedEvent: unknown = JSON.parse(raw_body.toString("utf-8"));
-            if (!validatePaymentEvent(parsedEvent)) {
+
+            const parsedEvent = JSON.parse(raw_body.toString("utf-8"));
+            let validationResult = validatePaymentEventSchema.safeParse(parsedEvent);
+            if (!validationResult.success) {
                 return res.status(400).send("Invalid payment webhook payload");
             }
-            event = parsedEvent;
+            event = validationResult.data;
         } catch {
             return res.status(400).send("Invalid JSON payload");
         }
