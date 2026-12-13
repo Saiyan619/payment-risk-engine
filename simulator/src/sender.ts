@@ -19,8 +19,14 @@ export async function sendWithRetry(body: string, secret: string, targetUrl: str
       // Any 2xx is an acknowledgement. Non-2xx is retried because the
       // provider cannot assume the receiver saved the event.
       if (response.status >= 200 && response.status < 300) return { status: response.status, attempts: attempt, accepted: true, elapsedMs: Date.now() - start };
-      if (attempt < maxAttempts) { report.retried += 1; await new Promise(resolve => setTimeout(resolve, backoffDelay(attempt))); }
-      else return { status: response.status, attempts: attempt, accepted: false, elapsedMs: Date.now() - start };
+      if (attempt < maxAttempts) { 
+        report.retried += 1; 
+        await new Promise(resolve => setTimeout(resolve, backoffDelay(attempt))); 
+      }
+      else return { 
+        status: response.status, attempts: attempt, accepted: false, elapsedMs: Date.now() - start 
+      };
+      
     } catch (error) {
       // AbortSignal.timeout turns a slow receiver into the same retryable
       // failure category as a refused connection.

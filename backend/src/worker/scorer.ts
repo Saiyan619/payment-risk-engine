@@ -38,7 +38,7 @@ export const scorePayment= async (payment: PaymentForScoring): Promise<ScoreResu
             type: payment.type,
             amount: Number(payment.amount),
             step: payment.step,
-            old_balance: payment.oldBalanceOrg
+            old_balance: Number(payment.oldBalanceOrg)
         })
     })
     
