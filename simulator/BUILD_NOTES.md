@@ -21,8 +21,9 @@ bug where a parsed object is serialized differently after signing.
 
 ## Decisions and assumptions
 
-Amounts are generated as naira decimals internally and converted to integer
-kobo with `Math.round(amount * 100)`. The default base date and fixed starting
+Amounts are generated as decimals internally (naira for wallet payments, US
+dollars for card payments) and converted to integer kobo or cents with
+`Math.round(amount * 100)`. The default base date and fixed starting
 ID follow the requested example. Fraud is kept only in the generated row and
 never copied into the payload because a real provider does not reveal the
 training label. Retries reuse the same body, signature, ID, and reference so a

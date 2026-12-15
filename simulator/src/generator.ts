@@ -1,6 +1,6 @@
 import { GeneratedPayment, PAYMENT_TYPES, PaymentSource, PaymentType } from "./types.js";
 
-class Prng {
+export class Prng {
   private state: number;
   constructor(seed: number) { this.state = (seed >>> 0) || 1; }
   next(): number {
@@ -29,11 +29,11 @@ export class SeededPaymentGenerator implements PaymentSource {
     const beforeReceiver = this.balances.receiver;
     // Squaring the random value creates many small payments and fewer large
     // ones. Fraud amounts instead approach the sender's full balance.
-const drains = isFraud && beforeSender >= 1 && this.random.next() < 0.7;
-const amount = drains
-  ? Math.round(beforeSender * 100) / 100
-  : Math.max(1, Math.round((isFraud ? beforeSender * (0.85 + this.random.next() * 0.15) : Math.pow(this.random.next(), 2) * 2500 + 5) * 100) / 100);
-  const senderAfter = type === "CASH_IN" ? beforeSender + amount : Math.max(0, beforeSender - amount);
+    const drains = isFraud && beforeSender >= 1 && this.random.next() < 0.7;
+    const amount = drains
+      ? Math.round(beforeSender * 100) / 100
+      : Math.max(1, Math.round((isFraud ? beforeSender * (0.85 + this.random.next() * 0.15) : Math.pow(this.random.next(), 2) * 2500 + 5) * 100) / 100);
+    const senderAfter = type === "CASH_IN" ? beforeSender + amount : Math.max(0, beforeSender - amount);
     const receiverAfter = type === "CASH_OUT" || type === "DEBIT" ? beforeReceiver : beforeReceiver + amount;
     // Update balances only after calculating both sides, so the next row sees
     // the result of this transaction and the metadata remains internally consistent.
@@ -41,7 +41,7 @@ const amount = drains
     this.balances.receiver = receiverAfter;
     this.count += 1;
     return {
-      id: 302961 + this.count - 1, type, step: this.count, amount,
+      id: 302961 + this.count - 1, type, step: this.count, amount, kind: "wallet",
       senderBalanceBefore: beforeSender, senderBalanceAfter: senderAfter,
       receiverBalanceBefore: beforeReceiver, receiverBalanceAfter: receiverAfter, isFraud
     };

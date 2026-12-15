@@ -58,7 +58,7 @@ export const webhook = async(req: Request, res: Response) => {
 
             const parsedEvent = JSON.parse(raw_body.toString("utf-8"));
             let validationResult = validatePaymentEventSchema.safeParse(parsedEvent);
-            if (!validationResult.success) {
+            if (!validationResult.success || validationResult.data.data.metadata.kind !== "wallet" && validationResult.data.data.metadata.kind !== "card") {
                 return res.status(400).send("Invalid payment webhook payload");
             }
             event = validationResult.data;
@@ -68,7 +68,8 @@ export const webhook = async(req: Request, res: Response) => {
         
         await db.transaction(async(tx) => {
         if (["charge.success", "charge.failure", "charge.deleted"].includes(event.event)) {
-            const insertedPayment = await tx.insert(payments).values({
+            if (event.data.metadata.kind === "wallet") {
+                const insertedPayment = await tx.insert(payments).values({
             providerPaymentId: event.data.reference,
             type: event.data.metadata.type,
             amount: event.data.amount / 100,
@@ -77,6 +78,8 @@ export const webhook = async(req: Request, res: Response) => {
             newBalanceOrg: event.data.metadata.newbalance_org,
             oldBalanceDest: event.data.metadata.oldbalance_dest,
             newBalanceDest: event.data.metadata.newbalance_dest,
+            paidAt: new Date(event.data.paid_at),
+            kind: "wallet",
             rawPayload: event,
 
         }).onConflictDoNothing().returning({id: payments.id});
@@ -86,6 +89,7 @@ export const webhook = async(req: Request, res: Response) => {
         }
 
         const paymentId = insertedPayment[0].id;
+
         const insertedJob = await tx.insert(jobs).values({
             type: "score-payment",
             payload: { paymentId:  paymentId},
@@ -95,7 +99,40 @@ export const webhook = async(req: Request, res: Response) => {
             return;
         }
 
+        
+        }else{
+            const insertedPayment = await tx.insert(payments).values({
+            providerPaymentId: event.data.reference,
+            type: "CARD",
+            amount: event.data.amount / 100,
+            cardRef: event.data.metadata.card_ref,
+            merchant: event.data.metadata.merchant,
+            category: event.data.metadata.category,
+            paidAt: new Date(event.data.paid_at),
+            kind: "card",
+            rawPayload: event,
+
+        }).onConflictDoNothing().returning({id: payments.id});
+
+        if (insertedPayment.length === 0) {
+            return;
         }
+
+            const paymentId = insertedPayment[0].id;
+
+            const insertedJob = await tx.insert(jobs).values({
+                type: "score-card-payment",
+                payload: { paymentId:  paymentId},
+            }).onConflictDoNothing().returning();
+
+            if (insertedJob.length === 0) {
+                return;
+            }
+
+        }
+            
+    }
+        
     })
 
     return res.status(200).send("OK");

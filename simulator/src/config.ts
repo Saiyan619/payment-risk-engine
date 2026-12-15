@@ -5,6 +5,8 @@ export interface Config {
   rate: number;
   seed: number;
   fraudRatio: number;
+  cardShare: number;
+  cards: number;
   duplicateRate: number;
   badSignatureRate: number;
   malformedRate: number;
@@ -52,6 +54,8 @@ export function parseConfig(argv: string[], env: NodeJS.ProcessEnv = process.env
     rate: numberFlag(args, "rate", 2),
     seed: numberFlag(args, "seed", 20261001),
     fraudRatio: ratioFlag(args, "fraud-ratio", 0.05),
+    cardShare: ratioFlag(args, "card-share", 0),
+    cards: numberFlag(args, "cards", 5),
     duplicateRate: ratioFlag(args, "duplicate-rate", 0),
     badSignatureRate: ratioFlag(args, "bad-signature-rate", 0),
     malformedRate: ratioFlag(args, "malformed-rate", 0),
@@ -61,8 +65,11 @@ export function parseConfig(argv: string[], env: NodeJS.ProcessEnv = process.env
   };
   // Reject invalid values here so the sender and generator can rely on their
   // inputs instead of silently doing something different from the CLI request.
-  if (!Number.isInteger(config.limit) || config.limit < 0 || config.rate <= 0 || !Number.isInteger(config.maxAttempts) || config.maxAttempts < 1) {
+    if (!Number.isInteger(config.limit) || config.limit < 0 || config.rate <= 0 || !Number.isInteger(config.maxAttempts) || config.maxAttempts < 1) {
     throw new Error("--limit must be a non-negative integer, --rate must be positive, and --max-attempts must be a positive integer");
+  }
+  if (!Number.isInteger(config.cards) || config.cards < 1) {
+    throw new Error("--cards must be a whole number of at least 1");
   }
   return config;
 }
@@ -75,6 +82,9 @@ export function scenarioArgs(name: string): string[] {
     case "duplicates": return ["--limit", "10", "--duplicate-rate", "1"];
     case "bad-signature": return ["--limit", "1", "--bad-signature-rate", "1"];
     case "malformed": return ["--limit", "1", "--malformed-rate", "1"];
-    default: throw new Error(`Unknown scenario "${name}". Use happy, duplicates, bad-signature, or malformed.`);
+    case "wallet": return ["--card-share", "0", "--limit", "20"];
+    case "card": return ["--card-share", "1", "--cards", "5", "--limit", "400", "--rate", "5", "--fraud-ratio", "0.2"];
+    case "mixed": return ["--card-share", "0.5", "--cards", "5", "--limit", "800", "--rate", "5", "--fraud-ratio", "0.2"];
+    default: throw new Error(`Unknown scenario "${name}". Use happy, duplicates, bad-signature, malformed, wallet, card, or mixed.`);
   }
 }

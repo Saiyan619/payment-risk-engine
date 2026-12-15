@@ -1,0 +1,84 @@
+# ML service test bodies
+
+How to use: start the service (`uvicorn app:app --reload --port 8000`), open
+http://127.0.0.1:8000/docs, click the route, click "Try it out", replace the body
+with one block below, click "Execute".
+
+What must match exactly: `flagged` and `reason`.
+Scores are approximate and may differ a little.
+
+---
+
+## POST /score-card  (card model)
+
+### 1. Large daytime grocery payment
+Expect: flagged true, reason "model", score around 0.99
+
+```json
+{"amount": 700, "hour": 14, "category": "grocery_pos", "history": {"prev_count": 50, "last_hour_count": 0, "secs_since_prev": 16000, "mean_amount": 60, "merchant_seen_before": true}}
+```
+
+### 2. Normal small grocery payment
+Expect: flagged false, reason "none", score near 0
+
+```json
+{"amount": 45, "hour": 14, "category": "grocery_pos", "history": {"prev_count": 50, "last_hour_count": 0, "secs_since_prev": 16000, "mean_amount": 50, "merchant_seen_before": true}}
+```
+
+### 3. Burst: 4 payments on the card in the last hour
+Expect: flagged true, reason "burst" (the model alone would score this around 0.07)
+
+```json
+{"amount": 60, "hour": 1, "category": "shopping_net", "history": {"prev_count": 50, "last_hour_count": 4, "secs_since_prev": 300, "mean_amount": 60, "merchant_seen_before": true}}
+```
+
+### 4. Huge payment (5,000)
+Expect: flagged true, reason "amount_out_of_range" (the model alone would score this around 0.22)
+
+```json
+{"amount": 5000, "hour": 23, "category": "shopping_net", "history": {"prev_count": 50, "last_hour_count": 0, "secs_since_prev": 16000, "mean_amount": 60, "merchant_seen_before": true}}
+```
+
+### 5. Card with only 3 earlier payments
+Expect: score 0, flagged false, reason "insufficient_history"
+
+```json
+{"amount": 80, "hour": 13, "category": "travel", "history": {"prev_count": 3, "last_hour_count": 0, "secs_since_prev": 90000, "mean_amount": 70, "merchant_seen_before": false}}
+```
+
+### 6. Unknown category (error check)
+Expect: HTTP 422, detail "unknown category: bogus"
+
+```json
+{"amount": 80, "hour": 13, "category": "bogus", "history": {"prev_count": 50, "last_hour_count": 0, "secs_since_prev": 16000, "mean_amount": 70, "merchant_seen_before": true}}
+```
+
+---
+
+## POST /score  (PaySim model, unchanged)
+
+### A. Account fully drained
+Expect: score about 0.99998, flagged true, reason "rule", threshold 0.5
+
+```json
+{"type": "TRANSFER", "amount": 181, "step": 1, "old_balance": 181}
+```
+
+### B. Normal cash-out
+Expect: score about 0.0, flagged false, reason "none"
+
+```json
+{"type": "CASH_OUT", "amount": 229133.94, "step": 1, "old_balance": 15325}
+```
+
+### C. Payment type that is not scored
+Expect: score 0.0, flagged false, reason "type_not_scored"
+
+```json
+{"type": "PAYMENT", "amount": 9839.64, "step": 1, "old_balance": 170136}
+```
+
+---
+
+## GET /health
+Expect: status "ok", model_version "rf-5feat-2026-12-09", card_model_version "rf-card-2026-12-13"

@@ -2,6 +2,8 @@ import "dotenv/config";
 import { randomUUID } from "node:crypto";
 import { Config, parseConfig, scenarioArgs } from "./config.js";
 import { SeededPaymentGenerator } from "./generator.js";
+import { CardPaymentGenerator } from "./card-generator.js";
+import { MixedSource } from "./mixer.js";
 import { malformedPayload, buildPayload } from "./payload.js";
 import { Report } from "./report.js";
 import { sendOnce, sendWithRetry } from "./sender.js";
@@ -18,8 +20,9 @@ async function run(config: Config, scenario?: string): Promise<number> {
   // One run ID namespaces references. The payment number then makes each
   // reference unique while retries keep the same reference.
   const runId = randomUUID();
-  const generator = new SeededPaymentGenerator(config.seed, config.fraudRatio);
-  let stopped = false;
+  const wallet = new SeededPaymentGenerator(config.seed, config.fraudRatio);
+  const card = new CardPaymentGenerator(config.seed, config.baseDate, config.fraudRatio, config.cards);
+  const generator = new MixedSource(wallet, card, config.cardShare, config.seed);  let stopped = false;
   const stop = () => { stopped = true; console.log("\nStopping after the current request..."); };
   process.once("SIGINT", stop);
   try {
@@ -65,7 +68,8 @@ async function run(config: Config, scenario?: string): Promise<number> {
   } finally { process.removeListener("SIGINT", stop); }
   console.log(report.format());
   if (scenario) {
-    const pass = scenario === "happy" || scenario === "duplicates" ? report.unexpected === 0 && report.accepted > 0 : report.matched === report.expectedRejections;
+    const acceptsPayments = ["happy", "duplicates", "wallet", "card", "mixed"].includes(scenario);
+    const pass = acceptsPayments ? report.unexpected === 0 && report.accepted > 0 : report.matched === report.expectedRejections;    
     console.log(`${pass ? "PASS" : "FAIL"} scenario ${scenario}`);
     return pass ? 0 : 1;
   }

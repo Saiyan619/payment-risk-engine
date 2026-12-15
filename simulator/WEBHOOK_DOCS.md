@@ -9,7 +9,8 @@ This simulator sends a provider-style request to `TARGET_URL`:
 
 ## Body
 
-The body is:
+`metadata.kind` is required and decides which other metadata fields are
+expected. A wallet payment looks like this:
 
 ```json
 {
@@ -23,6 +24,7 @@ The body is:
     "channel": "bank_transfer",
     "paid_at": "2026-10-02T04:00:00.000Z",
     "metadata": {
+      "kind": "wallet",
       "type": "TRANSFER",
       "step": 100,
       "oldbalance_org": 5000,
@@ -34,10 +36,36 @@ The body is:
 }
 ```
 
+A card payment has different metadata:
+
+```json
+{
+  "event": "charge.success",
+  "data": {
+    "id": 900000,
+    "reference": "ref_<runid>_card_<id>",
+    "status": "success",
+    "amount": 5491,
+    "currency": "USD",
+    "channel": "card",
+    "paid_at": "2026-10-01T09:51:31.713Z",
+    "metadata": {
+      "kind": "card",
+      "card_ref": "tok_card_001",
+      "merchant": "merchant_0_3",
+      "category": "shopping_pos"
+    }
+  }
+}
+```
+
 `id` increments per run. `reference` is unique per payment, but retries and
-duplicates reuse it. `amount` is integer kobo. `paid_at` is the ISO base date
-plus `step` hours. Metadata contains the transaction type, step, and four
-balances. No account names or fraud label is sent.
+duplicates reuse it. `amount` is an integer in the smallest unit:
+kobo for wallet payments (`NGN`), cents for card payments (`USD`). For wallet
+payments, `paid_at` is the ISO base date plus `step` hours, and metadata holds
+the transaction type, step, and four balances. For card payments, `paid_at`
+comes from that card's own simulated clock, and metadata holds the card token,
+merchant, and category. No account names or fraud label is sent.
 
 ## Signature algorithm
 

@@ -17,12 +17,18 @@ export const payments = pgTable("payments", {
   // what the webhook sent (these are also the features for the scorer)
   type: text("type").notNull(),  // TRANSFER, CASH_OUT...
   amount: numeric("amount", { precision: 18, scale: 2, mode: "number" }).notNull(),
-  step: integer("step").notNull(),
-  oldBalanceOrg: numeric("oldbalance_org", { precision: 18, scale: 2, mode: "number" }).notNull(),
-  newBalanceOrg: numeric("newbalance_org", { precision: 18, scale: 2, mode: "number" }).notNull(),
-  oldBalanceDest: numeric("oldbalance_dest", { precision: 18, scale: 2, mode: "number" }).notNull(),
-  newBalanceDest: numeric("newbalance_dest", { precision: 18, scale: 2, mode: "number" }).notNull(),
+  step: integer("step"),
+  oldBalanceOrg: numeric("oldbalance_org", { precision: 18, scale: 2, mode: "number" }),
+  newBalanceOrg: numeric("newbalance_org", { precision: 18, scale: 2, mode: "number" }),
+  oldBalanceDest: numeric("oldbalance_dest", { precision: 18, scale: 2, mode: "number" }),
+  newBalanceDest: numeric("newbalance_dest", { precision: 18, scale: 2, mode: "number" }),
   rawPayload: jsonb("raw_payload").notNull(),  // the original body, for debugging
+  cardRef: text("card_ref"),
+  merchant: text("merchant"),
+  category: text("category"),
+  paidAt: timestamp("paid_at", { withTimezone: true }),
+  kind: text("kind").$type<"wallet" | "card">().notNull().default("wallet"),
+  reason: text("reason"),
 
   // business state
   status: text("status").$type<PaymentStatus>().notNull().default("received"),
@@ -37,6 +43,7 @@ export const payments = pgTable("payments", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [
   index("payments_status_created_idx").on(t.status, t.createdAt), // review queue, dashboard
+  index("payments_card_paid_idx").on(t.cardRef, t.paidAt)
 ]);
 
 export const jobs = pgTable("jobs", {

@@ -25,7 +25,7 @@ CARD_MODEL_VERSION = "rf-card-2026-12-13"
 
 # Rules that sit beside the card model, for the cases it cannot see.
 BURST_COUNT = 4          # this many payments on one card in the last hour
-EXTREME_AMOUNT = 2000.0  # the model never saw fraud above ~1,400
+EXTREME_AMOUNT = 2000.0  # US dollars; the model never saw fraud above ~1,400
 
 app = FastAPI(title="Fraud scoring service")
 
