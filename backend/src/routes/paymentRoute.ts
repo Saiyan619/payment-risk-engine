@@ -1,8 +1,12 @@
 import { Router } from "express";
-import { webhook } from "../controllers/webhookController";
+import { approvePayment, blockPayment, getPayment, listPayments } from "../controllers/paymentController";
 
+// Mounted at /api/payments
 const router = Router();
 
-router.post("/payments", webhook);
+router.get("/", listPayments);
+router.get("/:id", getPayment);
+router.post("/:id/approve", approvePayment);
+router.post("/:id/block", blockPayment);
 
 export default router;

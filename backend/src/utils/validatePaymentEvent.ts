@@ -10,6 +10,9 @@ const CARD_CATEGORIES = [
 
 const nonEmptyString = z.string().trim().min(1);
 
+// Each model was trained on one currency, so each kind of payment must use it
+const CURRENCY_BY_KIND = { wallet: "NGN", card: "USD" } as const;
+
 const walletMetadata = z.object({
   kind: z.literal("wallet"),
   type: z.enum(WALLET_TYPES),
@@ -36,8 +39,11 @@ export const validatePaymentEventSchema = z.object({
     amount: z.number().int().positive(),
     currency: nonEmptyString,
     channel: nonEmptyString,
-    paid_at: nonEmptyString,
+    paid_at: z.iso.datetime({ offset: true }),
     metadata: z.discriminatedUnion("kind", [walletMetadata, cardMetadata]),
+  }).refine((data) => data.currency === CURRENCY_BY_KIND[data.metadata.kind], {
+    path: ["currency"],
+    message: "wallet payments must be in NGN and card payments in USD",
   }),
 });
 

@@ -2,9 +2,11 @@ import {
   pgTable, uuid, text, integer, numeric, jsonb, timestamp, index,
 } from "drizzle-orm/pg-core";
 
-export type PaymentStatus =
-  | "received" | "scoring" | "cleared" | "flagged"
-  | "scoring_failed" | "approved" | "blocked";
+export const PAYMENT_STATUSES = [
+  "received", "scoring", "cleared", "flagged",
+  "scoring_failed", "approved", "blocked",
+] as const;
+export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
 export type JobStatus = "pending" | "active" | "done" | "dead";
 
@@ -32,6 +34,10 @@ export const payments = pgTable("payments", {
 
   // business state
   status: text("status").$type<PaymentStatus>().notNull().default("received"),
+
+  // filled in when a reviewer approves or blocks a flagged payment
+  reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+  reviewNote: text("review_note"),
 
   // filled in by the worker
   fraudScore: numeric("fraud_score", { precision: 6, scale: 5, mode: "number" }),
