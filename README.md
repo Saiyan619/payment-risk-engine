@@ -77,7 +77,7 @@ Create `simulator/.env` using the **same** secret:
 
 ```env
 WEBHOOK_SECRET=a-long-random-secret
-TARGET_URL=http://localhost:3000/webhooks/payments
+TARGET_URL=http://localhost:3000/api/webhooks/payments
 ```
 
 ### 3. Start the ML service
@@ -146,22 +146,61 @@ The simulator acts as a payment provider. It signs its requests, retries failure
 
 ## API
 
-### `POST /webhooks/payments`
+All routes start with `/api`. Errors come back as JSON, for example `{"error": "Payment not found"}`. Invalid input gets a `400` that names each field, for example `{"field": "id", "message": "Invalid UUID"}`.
 
-Requires an `x-paystack-signature` header: the HMAC-SHA512 of the raw request body, in lowercase hex.
+| Method | Route | What it does |
+|---|---|---|
+| `POST` | `/api/webhooks/payments` | Receives a signed payment from the provider |
+| `GET` | `/api/payments` | Lists payments, newest first |
+| `GET` | `/api/payments/:id` | Gets one payment, with its score, reason and original webhook body |
+| `POST` | `/api/payments/:id/approve` | Approves a flagged payment |
+| `POST` | `/api/payments/:id/block` | Blocks a flagged payment |
+| `GET` | `/api/stats` | Counts payments by status |
+| `GET` | `/api/health` | Returns `{"status": "ok"}` when the API is running |
+
+### `POST /api/webhooks/payments`
+
+Requires an `x-paystack-signature` header: the HMAC-SHA512 of the raw request body, in lowercase hex. Wallet payments must be in `NGN` and card payments in `USD`.
 
 | Response | Meaning |
 |---|---|
 | `200` | Accepted, or already received |
-| `400` | Invalid JSON or payload |
+| `400` | Invalid JSON or payload, including the wrong currency |
 | `401` | Missing or wrong signature |
 | `500` | Server error; safe to send again |
 
 See the [webhook reference](simulator/WEBHOOK_DOCS.md) for sample payloads and signing details.
 
-### `GET /health`
+### `GET /api/payments`
 
-Returns `{"status": "ok"}` when the API is running.
+| Query parameter | Default | Meaning |
+|---|---|---|
+| `status` | all | `received`, `scoring`, `cleared`, `flagged`, `scoring_failed`, `approved` or `blocked` |
+| `kind` | all | `wallet` or `card` |
+| `page` | `1` | Page number |
+| `pageSize` | `20` | Payments per page, up to 100 |
+
+Returns `{ data, page, pageSize, total, totalPages }`. The list leaves out the original webhook body to keep responses small.
+
+### `POST /api/payments/:id/approve` and `/block`
+
+The body is optional: `{ "note": "customer confirmed" }`, up to 500 characters.
+
+| Response | Meaning |
+|---|---|
+| `200` | Done; returns the updated payment |
+| `404` | No payment with this ID |
+| `409` | The payment isn't `flagged` (it may already have been reviewed); the response includes its current status |
+
+Only `flagged` payments can be reviewed. The check happens inside the database update, so if two reviewers act at the same time, only the first one counts.
+
+### `GET /api/stats`
+
+Returns the total and a count for every status, including statuses with no payments yet:
+
+```json
+{ "total": 800, "byStatus": { "received": 0, "scoring": 0, "cleared": 740, "flagged": 55, "scoring_failed": 0, "approved": 3, "blocked": 2 } }
+```
 
 ## Tests
 
@@ -175,5 +214,5 @@ These cover the simulator's signing, payloads, payment generation and retry timi
 ## Known limitations
 
 - The models are trained on simulated data, so the results don't show how they would perform on real payments.
-- Card payments must be in USD to match the model's training data. The my API doesn't enforce this yet.
+- Card payments must be in USD and wallet payments in NGN, to match each model's training data. Other currencies are rejected, not converted.
 

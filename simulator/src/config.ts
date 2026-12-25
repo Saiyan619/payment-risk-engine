@@ -46,7 +46,7 @@ export function parseConfig(argv: string[], env: NodeJS.ProcessEnv = process.env
   // failures, so fail before generating or sending any payments.
   const secret = env.WEBHOOK_SECRET;
   if (!secret) throw new Error("WEBHOOK_SECRET is required. Set it in the environment before running the simulator.");
-  const targetUrl = String(args.get("target-url") ?? env.TARGET_URL ?? "http://localhost:3000/webhooks/payments");
+  const targetUrl = String(args.get("target-url") ?? env.TARGET_URL ?? "http://localhost:3000/api/webhooks/payments");
   const config: Config = {
     targetUrl,
     secret,

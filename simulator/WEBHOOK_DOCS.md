@@ -147,7 +147,7 @@ npm run dev
 Your current Express wiring exposes the webhook at:
 
 ```text
-POST http://localhost:3000/webhooks/payments
+POST http://localhost:3000/api/webhooks/payments
 ```
 
 ### 2. Send valid test payments
@@ -156,7 +156,7 @@ Open PowerShell window 2:
 
 ```powershell
 cd C:\Users\USER\Desktop\Projects\Fraud-Feed\simulator
-npm start -- --target-url http://localhost:3000/webhooks/payments --limit 3 --seed 42
+npm start -- --target-url http://localhost:3000/api/webhooks/payments --limit 3 --seed 42
 ```
 
 You should see an attempt log followed by a report containing `200=3`.
@@ -171,7 +171,7 @@ npm start -- --limit 1
 
 This tests that your receiver can:
 
-1. Reach the `POST /webhooks/payments` route.
+1. Reach the `POST /api/webhooks/payments` route.
 2. Receive the raw JSON request body.
 3. Verify the HMAC-SHA512 signature.
 4. Parse the payment payload.
@@ -197,7 +197,7 @@ This prints each exact JSON body, `content-type`, and
 Run these from the `simulator` directory. They use the current receiver route:
 
 ```powershell
-$target = "http://localhost:3000/webhooks/payments"
+$target = "http://localhost:3000/api/webhooks/payments"
 
 npm run scenario -- happy --target-url $target
 npm run scenario -- duplicates --target-url $target
@@ -234,6 +234,6 @@ npm start -- --limit 3 --seed 42 --dry-run
 - `401 Invalid signature`: use exactly the same secret in both `.env` files and
   make sure the receiver receives the raw request bytes.
 - `404`: confirm the simulator target is
-  `http://localhost:3000/webhooks/payments`.
+  `http://localhost:3000/api/webhooks/payments`.
 - `400`: inspect the receiver's body validation and malformed-request handling.
 - `500`: check the backend terminal and database connection.
