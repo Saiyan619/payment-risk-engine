@@ -5,6 +5,14 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Fraud Risk Engine</title>
+    <meta name="description" content="Review queue and dashboard for a payment fraud scoring engine." />
+    <!-- Follow the computer's light/dark setting. Runs before React so the page never flashes the wrong theme. -->
+    <script>
+      const darkQuery = window.matchMedia('(prefers-color-scheme: dark)')
+      const applyTheme = () => document.documentElement.classList.toggle('dark', darkQuery.matches)
+      applyTheme()
+      darkQuery.addEventListener('change', applyTheme)
+    </script>
   </head>
   <body>
     <div id="root"></div>

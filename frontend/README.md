@@ -1,75 +1,50 @@
-# React + TypeScript + Vite
+# Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Review dashboard for the fraud risk engine: see payment totals, work through flagged payments, and approve or block them.
 
-Currently, two official plugins are available:
+Built with React, TypeScript, Vite, Tailwind CSS, shadcn/ui, React Router, TanStack Query, TanStack Table and Axios.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Run it
 
-## React Compiler
+The backend API must be running on port 3000 (see the main README).
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+npm install
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Then open http://localhost:5173. In development, Vite forwards `/api` requests to the backend, so no CORS setup is needed.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Pages
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+| Route | Page |
+|---|---|
+| `/` | Dashboard: totals, flag rate, payments by status, latest flagged payments |
+| `/payments` | Every payment, with status and kind filters and paging |
+| `/payments?status=flagged` | Review queue |
+| `/payments/:id` | Payment details, score, review history, and approve and block |
+
+## How the code is organised
 
 ```
+src/
+├── api/         the only code that calls the backend (Axios)
+├── hooks/       TanStack Query hooks that pages use to read and change data
+├── components/  shared pieces: table, status badge, review dialog, chart...
+│   └── ui/      shadcn/ui components
+├── lib/         formatting for money, dates, statuses and reasons
+├── pages/       one file per page
+├── layouts/     the navigation around every page
+└── types.ts     the shapes of the API's responses
+```
+
+Pages never call the API directly: a page uses a hook, and the hook calls a function in `api/`.
+
+## Scripts
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Start the dev server |
+| `npm run build` | Typecheck and build for production into `dist/` |
+| `npm run lint` | Run ESLint |
+| `npm run preview` | Serve the production build locally |

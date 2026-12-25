@@ -1,8 +1,10 @@
 # Fraud Payment Risk Engine
 
-A backend that receives payment webhooks, scores each payment for fraud in the background, and marks it as cleared or flagged. It handles wallet payments and card payments with separate machine learning models, backed by a few rules.
+A backend that receives payment webhooks, scores each payment for fraud in the background, and marks it as cleared or flagged. It handles wallet payments and card payments with separate machine learning models, backed by a few rules. A review dashboard shows the results, and lets a reviewer approve or block flagged payments.
 
 Always wanted to work on payment systems, finding solutions that help improve such systems; decided to tackle one of the most constant problems in payments/transactions: Fraud!!!!! ahhhh!!!.
+
+![Demo: dashboard, review queue, a flagged payment and the approve dialog](docs/screenshots/demo.gif)
 
 ## Architecture
 <img width="1997" height="1641" alt="image" src="https://github.com/user-attachments/assets/f2bfcd37-c883-42ce-9d63-8f3c5ce37360" />
@@ -16,6 +18,7 @@ How a payment moves through the system:
 4. **Worker:** a separate process claims the job. For card payments, it also works out the card's recent history.
 5. **Scoring:** the worker calls the ML service, which returns a score, a decision and a reason.
 6. **Result:** the payment is marked `cleared` or `flagged`, and the score, reason, threshold and model version are stored with it.
+7. **Review:** flagged payments appear in the dashboard's review queue, where a reviewer approves or blocks them.
 
 ## Tech stack
 
@@ -24,6 +27,7 @@ How a payment moves through the system:
 | API and workers | TypeScript, Node.js, ExpressJs, Zod |
 | Database and job queue | PostgreSQL, Drizzle ORM |
 | ML service | Python, FastAPI, scikit-learn |
+| Review dashboard | TypeScript, React, Vite, Tailwind CSS, shadcn/ui, React Router, TanStack Query, TanStack Table, Axios, Recharts |
 | Simulator | TypeScript, Node.js |
 
 ## Design decisions
@@ -39,6 +43,25 @@ How a payment moves through the system:
 **Retries with exponential backoff.** A failed job is tried up to 5 times, waiting 5, 10, 20 and then 40 seconds. After the last attempt, the job is marked `dead` and the payment `scoring_failed`.
 
 **Rules alongside the models.** The rules cover cases the models handle badly, such as card payments larger than any fraud in the training data.
+
+## Review dashboard
+
+| Dashboard | Review queue |
+|---|---|
+| ![Dashboard with payment totals, flag rate, a chart of payments by status and the latest flagged payments](docs/screenshots/dashboard.png) | ![Review queue listing flagged payments with their amount, score, reason and status](docs/screenshots/review-queue.png) |
+| **Payment details** | **Approve or block** |
+| ![Details of a flagged wallet payment: a 99% score against a 50% threshold, and the sender's balance dropping to zero](docs/screenshots/payment-detail.png) | ![Dialog to approve a payment with an optional note](docs/screenshots/review-dialog.png) |
+
+- **Dashboard:** totals, the flag rate, payments by status, and the latest flagged payments.
+- **Review queue:** flagged payments, with filters and paging. The filters live in the URL, so refreshing, the back button and shared links keep them.
+- **Payment details:** the score against its threshold, the reason, the card or wallet details, the review history, and the original webhook.
+- **Approve or block:** with an optional note. If another reviewer got there first, the page says so and shows their decision.
+- **Live:** lists and totals refresh every few seconds, so new payments appear without reloading.
+- **Works on phones**, and follows the computer's light or dark setting.
+
+![The dashboard, review queue and a payment in dark mode, at phone size](docs/screenshots/phone.png)
+
+The [frontend README](frontend/README.md) explains how the code is organised.
 
 ## Fraud models
 
@@ -131,6 +154,18 @@ GROUP BY kind, status, reason
 ORDER BY kind, status;
 ```
 
+### 7. Open the dashboard
+
+In a fifth terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Then open http://localhost:5173. Flagged payments from step 6 are waiting in the review queue.
+
 ## Simulator
 The simulator acts as a payment provider. It signs its requests, retries failures, and can send bad data on purpose.
 
@@ -209,10 +244,12 @@ cd simulator
 npm test
 ```
 
-These cover the simulator's signing, payloads, payment generation and retry timing. The backend and ML service don't have automated tests yet.
+These cover the simulator's signing, payloads, payment generation and retry timing. The backend, ML service and dashboard don't have automated tests yet.
 
 ## Known limitations
 
 - The models are trained on simulated data, so the results don't show how they would perform on real payments.
 - Card payments must be in USD and wallet payments in NGN, to match each model's training data. Other currencies are rejected, not converted.
+- There's no login yet, so anyone who can reach the API can approve or block payments. That's fine on your own computer, but it needs adding before the project is deployed.
+- The payments list is sorted by when the server received each payment, not when it was paid. With simulated data the two differ, so the "Paid at" dates can look slightly out of order.
 

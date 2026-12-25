@@ -1,4 +1,4 @@
-import { Link, Outlet, useLocation, useSearchParams } from 'react-router'
+import { Link, Outlet, ScrollRestoration, useLocation, useSearchParams } from 'react-router'
 import { ShieldCheck } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -19,18 +19,20 @@ export function AppLayout() {
   return (
     <div className="min-h-svh bg-background text-foreground">
       <header className="border-b">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4">
-          <Link to="/" className="flex items-center gap-2 font-semibold">
+        <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:gap-6">
+          <Link to="/" className="flex shrink-0 items-center gap-2 font-semibold" aria-label="Fraud Risk Engine home">
             <ShieldCheck className="size-5" />
             <span className="hidden sm:inline">Fraud Risk Engine</span>
           </Link>
-          <nav className="flex gap-1 text-sm">
+          {/* scrolls sideways instead of breaking the layout on very narrow screens */}
+          <nav className="-mx-1 flex gap-1 overflow-x-auto px-1 text-sm" aria-label="Main">
             {links.map((link) => (
               <Link
                 key={link.label}
                 to={link.to}
+                aria-current={link.active ? 'page' : undefined}
                 className={cn(
-                  'rounded-md px-3 py-1.5 transition-colors hover:bg-muted',
+                  'shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 transition-colors hover:bg-muted sm:px-3',
                   link.active ? 'bg-muted font-medium' : 'text-muted-foreground',
                 )}
               >
@@ -44,6 +46,9 @@ export function AppLayout() {
       <main className="mx-auto max-w-6xl px-4 py-8">
         <Outlet />
       </main>
+
+      {/* new pages start at the top; going back returns to where you were */}
+      <ScrollRestoration />
     </div>
   )
 }
