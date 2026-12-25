@@ -26,7 +26,9 @@ export const scorePayment= async (payment: PaymentForScoring): Promise<ScoreResu
             amount: Number(payment.amount),
             step: payment.step,
             old_balance: Number(payment.oldBalanceOrg)
-        })
+        }),
+        // give up after 30s, well inside the 60s job lock, so no other worker can claim it meanwhile
+        signal: AbortSignal.timeout(30_000),
     })
 
     if (!response.ok) {

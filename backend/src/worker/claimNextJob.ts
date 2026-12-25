@@ -1,4 +1,4 @@
-import { and, asc, eq, lte } from "drizzle-orm";
+import { and, asc, eq, lte, or } from "drizzle-orm";
 import { db } from "../db/db";
 import { jobs, payments } from "../db/schema";
 import { scorePayment } from "./scorer";
@@ -11,9 +11,18 @@ export const claimNextJob = async (type: string) => {
             .select()
             .from(jobs)
             .where(and(
-                lte(jobs.runAt, new Date()),
+                eq(jobs.type, type),
+                or(
+                    and(
+                        lte(jobs.runAt, new Date()),
                 eq(jobs.status, "pending"),
-                eq(jobs.type, type)
+                    ),
+                    and(
+                        eq(jobs.status, "active"),
+                        lte(jobs.lockedUntil, new Date()),
+                    )
+                )
+                
             ))
             .orderBy(asc(jobs.runAt))
             .limit(1)

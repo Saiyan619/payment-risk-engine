@@ -32,7 +32,9 @@ const scoreCardPayment= async (payment: PaymentForScoring, history: CardHistory)
             hour: payment.paidAt?.getUTCHours(),
             category: payment.category,
             history,
-        })
+        }),
+        // give up after 30s, well inside the 60s job lock, so no other worker can claim it meanwhile
+        signal: AbortSignal.timeout(30_000),
     })
 
     if (!response.ok) {

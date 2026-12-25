@@ -22,6 +22,21 @@ const retryDelayMs = (attempt: number) => BASE_RETRY_DELAY_MS * 2 ** (attempt - 
 export const processJob = async (job: Job, scorer: Scorer) => {
     processJob: console.log("===================job type:=================", job.type, "scorer:", scorer.name)
     const [payment] = await db.select().from(payments).where(eq(payments.id, job.payload.paymentId));
+    if (job.attempts > job.maxAttempts) {
+        await db.transaction(async (tx) => {
+        await tx.update(jobs).set({
+            status: "dead",
+            lockedUntil: null,
+            lastError: "max attempts exceeded",
+        }).where(eq(jobs.id, job.id));
+
+        await tx.update(payments).set({
+            status: "scoring_failed",
+            updatedAt: new Date(),
+        }).where(eq(payments.id, job.payload.paymentId));
+    });
+        return true;
+    }
     if (!payment) {
         await db.update(jobs).set({
             status: "dead",
